@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>워터 마스터: 옴의 법칙으로 꽃 피우기</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --primary: #1e1b4b;
+            --secondary: #10b981;
+            --accent: #facc15;
+            --bg-light: #f8fafc;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --white: #ffffff;
+            --danger: #ef4444;
+            --flower-pink: #f472b6;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: #0f172a;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', sans-serif;
+            overflow: hidden; /* 슬라이드 쇼 형태를 위해 스크롤 방지 */
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* 16:9 비율 유지 및 중앙 정렬 */
+        .slide-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .slide-container {
+            aspect-ratio: 16 / 9;
+            width: 100%;
+            max-width: 1280px;
+            max-height: 720px;
+            background-color: var(--white);
+            border-radius: 16px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            display: none; /* 기본적으로 숨김 */
+            flex-direction: column;
+            padding: 40px 60px;
+            position: relative;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .slide-container.active { display: flex; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 { font-size: clamp(40px, 6vw, 80px); color: var(--primary); margin: 0; font-weight: 700; }
+        .slide-title { font-size: clamp(24px, 3vw, 42px); color: var(--primary); margin-bottom: 30px; border-left: 8px solid var(--secondary); padding-left: 20px; font-weight: 700; }
+        p, li { font-size: clamp(16px, 2vw, 24px); color: var(--text-dark); line-height: 1.5; }
+        .subtitle { font-size: clamp(18px, 2.5vw, 28px); color: var(--text-muted); margin-top: 15px; }
+
+        .content-area { flex-grow: 1; display: flex; align-items: center; justify-content: center; width: 100%; overflow: hidden; }
+
+        /* 게임 화면 레이아웃 */
+        .game-screen { background: #1e293b; color: white; width: 100%; height: 100%; border-radius: 20px; display: flex; padding: 25px; gap: 25px; position: relative; }
+        .game-visual { 
+            flex: 1.2; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            background: linear-gradient(to bottom, #0f172a, #1e293b); 
+            border-radius: 16px; 
+            position: relative; 
+            overflow: hidden; 
+        }
+        
+        .game-controls { flex: 0 0 350px; display: flex; flex-direction: column; gap: 15px; justify-content: center; }
+        
+        /* 식물 시각화 */
+        .plant-box {
+            position: relative;
+            height: clamp(150px, 30vh, 300px);
+            width: 100%;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 2;
+        }
+
+        .plant-stage {
+            font-size: clamp(80px, 15vh, 150px);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            filter: drop-shadow(0 0 15px rgba(16, 185, 129, 0.4));
+        }
+
+        /* 컨트롤 및 상태창 */
+        .stat-card { background: rgba(255,255,255,0.07); padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); }
+        .stat-label { font-size: 11px; color: #94a3b8; font-weight: bold; margin-bottom: 4px; text-transform: uppercase; }
+        .stat-value { font-size: clamp(18px, 2vw, 24px); font-weight: bold; font-family: 'JetBrains Mono'; color: var(--accent); }
+        
+        .nav-buttons {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 1000;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            background: var(--primary);
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        .btn:hover { background: var(--secondary); transform: scale(1.05); }
+
+        /* 결과 테이블 스타일 */
+        table { width: 100%; border-radius: 12px; overflow: hidden; border-spacing: 0; }
+        th { background: var(--primary); color: white; padding: 15px; font-size: 18px; }
+        td { padding: 15px; border-bottom: 1px solid #eee; text-align: center; font-size: 18px; }
+
+        .success-overlay { 
+            position: absolute; inset: 0; background: rgba(15, 23, 42, 0.95); 
+            display: none; align-items: center; justify-content: center; 
+            z-index: 100; flex-direction: column; border-radius: 20px; 
+        }
+    </style>
+</head>
+<body>
+
+    <div class="slide-wrapper">
+        <!-- 슬라이드 1: 타이틀 -->
+        <div class="slide-container active" id="slide0">
+            <div style="text-align: center; height: 100%; justify-content: center; display: flex; flex-direction: column;">
+                <h1>워터 마스터: 꽃 피우기</h1>
+                <p class="subtitle">옴의 법칙을 이용해 식물을 성장시키는 시뮬레이션 게임</p>
+                <div style="margin-top: 50px; color: var(--secondary); font-weight: bold; font-size: 20px;">
+                    <i class="fa-solid fa-bolt"></i> 중학교 과학 탐구 활동
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 2: 성장 메커니즘 -->
+        <div class="slide-container" id="slide1">
+            <h2 class="slide-title">성장 원리: 전류와 에너지</h2>
+            <div class="content-area">
+                <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 40px; width: 100%; align-items: center;">
+                    <div>
+                        <p>식물이 자라기 위해서는 적절한 전기에너지가 필요합니다. 게임 속 <b>전류($I$)</b>는 식물이 흡수하는 에너지를 뜻합니다.</p>
+                        <ul style="margin-top: 20px;">
+                            <li><b style="color:var(--text-muted)">부족 ($I < 0.2$):</b> 성장이 멈추고 시들기 시작</li>
+                            <li><b style="color:var(--secondary)">적정 ($0.2 \le I \le 0.8$):</b> 건강하게 쑥쑥 성장</li>
+                            <li><b style="color:var(--danger)">과잉 ($I > 0.8$):</b> 과부하로 인한 식물 손상</li>
+                        </ul>
+                    </div>
+                    <div style="background: var(--bg-light); padding: 30px; border-radius: 20px; text-align: center; border: 2px dashed #cbd5e1;">
+                        <div style="font-size: 50px; margin-bottom: 15px;">🌱 ➔ 🌿 ➔ 🌸</div>
+                        <p style="font-weight: bold; color: var(--primary); margin: 0;">옴의 법칙으로 피워내는 꽃</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 3: 게임 시뮬레이터 -->
+        <div class="slide-container" id="slide2">
+            <h2 class="slide-title">실시간 성장 시뮬레이션</h2>
+            <div class="content-area">
+                <div class="game-screen">
+                    <div id="success-overlay" class="success-overlay">
+                        <div style="font-size: 80px; margin-bottom: 10px;">🌸✨</div>
+                        <h2 style="font-size: 40px; color: var(--accent); margin: 0;">MISSION COMPLETE</h2>
+                        <p style="color: white; margin-bottom: 20px;">당신은 진정한 워터 마스터입니다!</p>
+                        <button class="btn" onclick="resetGame()">처음부터 다시 키우기</button>
+                    </div>
+
+                    <div class="game-visual">
+                        <div style="position: absolute; top: 20px; left: 20px; display: flex; flex-direction: column; gap: 5px;">
+                            <span style="font-size: 11px; color: var(--flower-pink); font-weight: bold;">성장 에너지</span>
+                            <div style="width: 8px; height: 150px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; position: relative;">
+                                <div id="growth-fill" style="width: 100%; height: 0%; background: var(--flower-pink); position: absolute; bottom: 0; transition: height 0.3s;"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="plant-box"><div id="plant" class="plant-stage">🌱</div></div>
+                        
+                        <div style="position:absolute; bottom:0; width:100%; height:60px; background:#451a03;">
+                            <div id="water-level" style="width:100%; height:50%; background:rgba(59, 130, 246, 0.4); position:absolute; bottom:0; transition: height 0.5s;"></div>
+                        </div>
+                    </div>
+
+                    <div class="game-controls">
+                        <div style="display: flex; align-items: center; margin-bottom: 5px;">
+                            <div id="led-dot" style="width:12px; height:12px; border-radius:50%; background:#334155; margin-right:8px;"></div>
+                            <span id="status-text" style="font-size: 13px; font-weight: bold; color: #94a3b8;">준비 완료</span>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <div class="stat-card">
+                                <div class="stat-label">전압 (V)</div>
+                                <div id="v-disp" class="stat-value">9.0V</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">전류 (mA)</div>
+                                <div id="i-disp" class="stat-value">0.00</div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-label">토양 저항 (Resistance)</div>
+                            <div id="r-disp" class="stat-value" style="color: #60a5fa;">50,000 Ω</div>
+                        </div>
+
+                        <div>
+                            <label style="display:block; margin-bottom: 5px; font-size: 11px; color: #94a3b8; font-weight: bold;">전압 제어 슬라이더</label>
+                            <input type="range" id="v-slider" min="0" max="30" step="0.5" value="9">
+                        </div>
+
+                        <div style="background: rgba(255,255,255,0.05); padding: 12px; border-radius: 10px; font-size: 12px; color: #cbd5e1; border-left: 4px solid var(--accent);">
+                            마를수록 <b>저항</b>이 커져요!<br>전압을 높여 에너지를 유지하세요.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 4: 결과 정리 -->
+        <div class="slide-container" id="slide3">
+            <h2 class="slide-title">탐구 데이터 요약</h2>
+            <div class="content-area">
+                <div style="width: 100%;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>토양 수분</th>
+                                <th>저항 ($R$)</th>
+                                <th>필요 전압 ($V$)</th>
+                                <th>비고</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>젖음 (Wet)</td>
+                                <td>매우 낮음</td>
+                                <td>1.5V ~ 4.5V</td>
+                                <td style="color:var(--secondary)">전류가 잘 흐름</td>
+                            </tr>
+                            <tr>
+                                <td>보통 (Normal)</td>
+                                <td>중간</td>
+                                <td>9.0V ~ 15V</td>
+                                <td style="color:var(--secondary)">안정적 성장</td>
+                            </tr>
+                            <tr>
+                                <td>마름 (Dry)</td>
+                                <td>매우 높음</td>
+                                <td>24V 이상</td>
+                                <td style="color:var(--danger)">전류 차단 위험</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p style="margin-top: 30px; font-weight: 700; text-align: center; font-size: clamp(20px, 3vw, 28px); color: var(--primary);">
+                        "전류($I$)를 지키려면 저항($R$)과 전압($V$)은 함께 움직여야 한다!"
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 네비게이션 -->
+    <div class="nav-buttons">
+        <button class="btn" onclick="changeSlide(-1)"><i class="fa-solid fa-chevron-left"></i> 이전</button>
+        <button class="btn" onclick="changeSlide(1)">다음 <i class="fa-solid fa-chevron-right"></i></button>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide-container');
+        
+        function changeSlide(dir) {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (currentSlide + dir + slides.length) % slides.length;
+            slides[currentSlide].classList.add('active');
+        }
+
+        // 게임 엔진 로직
+        let v = 9.0;
+        let r = 50000;
+        let growth = 0;
+        let isActive = true;
+
+        const vSlider = document.getElementById('v-slider');
+        const vDisp = document.getElementById('v-disp');
+        const rDisp = document.getElementById('r-disp');
+        const iDisp = document.getElementById('i-disp');
+        const plant = document.getElementById('plant');
+        const growthFill = document.getElementById('growth-fill');
+        const waterLayer = document.getElementById('water-level');
+        const ledDot = document.getElementById('led-dot');
+        const statusText = document.getElementById('status-text');
+        const overlay = document.getElementById('success-overlay');
+
+        function loop() {
+            if (!isActive) return;
+
+            // 1. 화분이 마르는 속도 (저항 증가)
+            r += 35;
+            if (r > 150000) r = 150000;
+
+            v = parseFloat(vSlider.value);
+            const current = (v / r) * 1000; // mA
+
+            // 2. UI 업데이트
+            vDisp.innerText = v.toFixed(1) + "V";
+            rDisp.innerText = r.toLocaleString() + " Ω";
+            iDisp.innerText = current.toFixed(3) + " mA";
+            
+            const waterH = Math.max(0, 100 - ((r - 1000) / 1490));
+            waterLayer.style.height = waterH + "%";
+
+            // 3. 판정 및 성장
+            if (current >= 0.2 && current <= 0.8) {
+                growth += 0.12;
+                ledDot.style.background = "#10b981";
+                statusText.innerText = "성장 중...";
+                statusText.style.color = "#10b981";
+            } else if (current > 0.8) {
+                growth -= 0.08;
+                ledDot.style.background = "#ef4444";
+                statusText.innerText = "과전류 주의!";
+                statusText.style.color = "#ef4444";
+            } else {
+                growth -= 0.04;
+                ledDot.style.background = "#334155";
+                statusText.innerText = "에너지 부족";
+                statusText.style.color = "#94a3b8";
+            }
+
+            growth = Math.min(100, Math.max(0, growth));
+            growthFill.style.height = growth + "%";
+
+            // 이모지 변경
+            if (growth < 30) plant.innerText = "🌱";
+            else if (growth < 60) plant.innerText = "🌿";
+            else if (growth < 90) plant.innerText = "🎋";
+            else plant.innerText = "🌸";
+
+            if (growth >= 100) {
+                isActive = false;
+                overlay.style.display = "flex";
+            }
+
+            requestAnimationFrame(loop);
+        }
+
+        function resetGame() {
+            v = 9.0; r = 50000; growth = 0;
+            vSlider.value = 9;
+            isActive = true;
+            overlay.style.display = "none";
+            requestAnimationFrame(loop);
+        }
+
+        requestAnimationFrame(loop);
+
+        // 키보드 네비게이션
+        window.addEventListener('keydown', (e) => {
+            if(e.key === "ArrowRight") changeSlide(1);
+            if(e.key === "ArrowLeft") changeSlide(-1);
+        });
+    </script>
+</body>
+</html>
